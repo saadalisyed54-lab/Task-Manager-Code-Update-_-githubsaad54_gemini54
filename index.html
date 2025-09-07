@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Elegant Calm Task Manager</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Base Styles */
+*{box-sizing:border-box;margin:0;padding:0;scrollbar-width:none;-ms-overflow-style:none;}
+*::-webkit-scrollbar{display:none;}
+
+/* --- VIBRANT DOPAMINE STYLES --- */
+body{
+  font-family:'Inter',sans-serif;
+  transition:2s; /* Smooth background transition */
+  overflow-x:hidden;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:20px;
+  /* Background color set by JS, but keeping variables for structure */
+  background:var(--bg);
+  color:var(--text);
+}
+:root{
+  --bg:#f4f4f4; /* Used as fallback/initial */
+  --text:#1a1a1a; /* Darker text for contrast */
+  --card-bg:#fff;
+  --shadow:0 8px 20px rgba(0,0,0,0.2); /* Stronger shadow */
+  --btn-bg:#ff5722; /* Vibrant Orange */
+  --btn-hover:#e64a19; /* Darker Orange */
+  --btn-text:#fff;
+  --accent:#00bcd4; /* Cyan/Turquoise Accent */
+}
+
+.container{width:100%;max-width:900px;display:flex;flex-direction:column;gap:20px;}
+h1,h2{text-align:center;font-weight:700; color:var(--text);}
+h1{font-size:2.2em;} h2{font-size:1.8em; margin-top:10px;}
+
+/* Inputs, Selects, Buttons - Brighter & Better defined */
+input[type=text], input[type=number], select, button{
+  padding:12px 16px;
+  border-radius:16px; /* More rounded */
+  border:2px solid var(--accent); /* Accent border */
+  font-size:16px;
+  transition:.5s;
+  backdrop-filter: blur(8px);
+  background: rgba(255,255,255,0.95);
+  color:var(--text);
+  font-weight:600;
+}
+input[type=number]{width:100px;}
+button{
+  cursor:pointer;
+  background:var(--btn-bg);
+  color:var(--btn-text);
+  border:none;
+  font-weight:700;
+  box-shadow:0 6px 15px rgba(255,87,34,0.4); /* Colored shadow */
+  transition:.3s;
+}
+button:hover{
+  background:var(--btn-hover);
+  transform:translateY(-2px) scale(1.02);
+  box-shadow:0 8px 20px rgba(255,87,34,0.6);
+}
+ul{list-style:none;padding:0;}
+li{
+  background:var(--card-bg);
+  margin:12px 0;
+  padding:16px 20px;
+  border-radius:20px; /* Large radius */
+  box-shadow:var(--shadow);
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  cursor:pointer;
+  transition: transform .3s, box-shadow .3s, opacity .5s;
+  position:relative;opacity:0;transform: translateY(20px);
+  backdrop-filter: blur(8px);
+  color:var(--text);
+  font-weight:500;
+  font-size:17px;
+  border-left: 8px solid var(--accent); /* Accent stripe */
+}
+li.show{opacity:1; transform:translateY(0);}
+li:hover{transform: translateY(-4px) scale(1.01); box-shadow:0 15px 35px rgba(0,0,0,0.18);}
+.delete-btn{
+  margin-left:15px;
+  color:#e74c3c;
+  font-weight:bold;
+  cursor:pointer;
+  padding:6px 12px;
+  border-radius:10px;
+  background:transparent;
+  border:2px solid #e74c3c;
+  transition:.3s;
+}
+.delete-btn:hover{background:#e74c3c;color:#fff;}
+
+#searchInput{
+  width:100%;
+  padding:12px;
+  border-radius:16px;
+  border:2px solid var(--accent);
+  font-size:16px;
+  backdrop-filter: blur(8px);
+  color:var(--text);
+  font-weight:600;
+}
+b{font-weight:800; color:#4a4a4a;} /* Bolder task name */
+
+#notification-container{
+  position:fixed;
+  top:20px;
+  right:20px;
+  z-index:1000;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  pointer-events:none;
+}
+.notification{
+  background:#2ecc71; /* Success Green */
+  color:#fff;
+  padding:14px 24px;
+  border-radius:16px;
+  opacity:0;
+  transform:translateX(20px);
+  transition: .5s;
+  font-weight:700;
+  font-size:17px;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+.notification.show{
+  opacity:1;
+  transform:translateX(0);
+}
+</style>
+</head>
+<body>
+<div id="notification-container"></div>
+
+<div class="container">
+<h1>Elegant Calm Task Manager</h1>
+
+<h2>Add Custom Task</h2>
+<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+<input type="text" id="customTask" placeholder="Enter Task Name">
+<button id="voiceBtn" onclick="toggleVoice()">🎤 Start</button>
+<button onclick="correctTaskName()">AI Correct</button>
+<input type="number" id="customDuration" placeholder="Mins">
+<select id="customCategory">
+<option value="Do this on Laptop">Do this on Laptop</option>
+<option value="Do this on Mobile">Do this on Mobile</option>
+<option value="Do this on Mobile or Laptop">Do this on Mobile or Laptop</option>
+<option value="Do this on Both Mobile and Laptop">Do this on Both Mobile and Laptop</option>
+</select>
+<select id="customImportance">
+<option value="Important for Future ✅">Important for Future ✅</option>
+<option value="Not Important ❌">Not Important ❌</option>
+</select>
+<button onclick="addCustomTaskFromInputs()">Add Task</button>
+</div>
+
+<h2>Auto-Add Task (Press Enter)</h2>
+<input type="text" id="autoAddTaskInput" placeholder="Type a task and hit Enter..." style="width:100%">
+
+<h2>Search Tasks</h2>
+<input type="text" id="searchInput" placeholder="Search in bucket..." onkeyup="searchTasks()">
+<h2>Task Bucket</h2>
+<ul id="bucketList"></ul>
+</div>
+
+<script>
+let liveInterval = null;
+
+function generateVibrantColors() {
+    const arr = [];
+    for (let i = 0; i < 150; i++) {
+        // Full 360-degree hue range for diverse, vibrant colors
+        const hue = Math.floor(Math.random() * 360);
+        // High saturation for 'dopamine' effect
+        const sat = 70 + Math.floor(Math.random() * 30); // 70% to 99%
+        // Medium lightness to avoid being too dark or washed out
+        const light = 55 + Math.floor(Math.random() * 15); // 55% to 69%
+        arr.push(`hsl(${hue}, ${sat}%, ${light}%)`);
+    }
+    return arr;
+}
+
+function startLiveWallpaper() {
+    if (liveInterval) {
+        clearInterval(liveInterval);
+    }
+    const liveColors = generateVibrantColors();
+    let liveIndex = 0;
+    document.body.style.background = liveColors[liveIndex];
+    liveInterval = setInterval(() => {
+        liveIndex = (liveIndex + 1) % liveColors.length;
+        document.body.style.background = liveColors[liveIndex];
+    }, 1000); // 1 second interval as requested
+}
+
+window.onload = () => {
+    startLiveWallpaper();
+    loadTasks();
+};
+
+document.getElementById('autoAddTaskInput').addEventListener('keydown', handleAutoAdd);
+
+function handleAutoAdd(event) {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        const input = event.target;
+        const taskName = input.value.trim();
+        if (taskName) {
+            addFormattedTask(taskName, "", "Do this on Laptop", "Important for Future ✅");
+            input.value = '';
+        }
+    }
+}
+
+function showNotification(message) {
+    const container = document.getElementById('notification-container');
+    const notif = document.createElement('div');
+    notif.className = 'notification';
+    notif.textContent = message;
+    container.appendChild(notif);
+
+    setTimeout(() => {
+        notif.classList.add('show');
+    }, 10);
+
+    setTimeout(() => {
+        notif.classList.remove('show');
+        setTimeout(() => {
+            if (container.contains(notif)) {
+                 container.removeChild(notif);
+            }
+        }, 500);
+    }, 2000);
+}
+
+let bucketList = document.getElementById("bucketList");
+
+function addCustomTaskFromInputs() {
+    let name = document.getElementById("customTask").value.trim();
+    let duration = document.getElementById("customDuration").value.trim();
+    let category = document.getElementById("customCategory").value;
+    let importance = document.getElementById("customImportance").value;
+
+    if (name === "") return;
+
+    addFormattedTask(name, duration, category, importance);
+
+    document.getElementById("customTask").value = "";
+    document.getElementById("customDuration").value = "";
+}
+
+function addFormattedTask(name, duration, category, importance) {
+    if (!name) return;
+    
+    let durationText = duration ? `${duration} min` : '';
+    let taskData = `| ${category} | ${importance} | ${name} | ${durationText} |`;
+
+    let li = document.createElement("li");
+    li.dataset.text = taskData;
+    li.innerHTML = `| ${category} | ${importance} | <b>${name}</b> | ${durationText} | 
+    <span class="delete-btn" onclick="deleteTask(this)">Delete</span>`;
+
+    li.onclick = function(e) {
+        if (e.target.classList.contains('delete-btn')) return;
+        navigator.clipboard.writeText(taskData);
+        showNotification("Copied to clipboard");
+    }
+
+    bucketList.appendChild(li);
+    setTimeout(() => {
+        li.classList.add("show")
+    }, 50);
+    
+    saveTasks();
+    showNotification(`Task added: ${name}`);
+}
+
+function deleteTask(el) {
+    el.parentElement.remove();
+    saveTasks(); 
+    showNotification("Task deleted");
+}
+
+function searchTasks() {
+    let q = document.getElementById("searchInput").value.toLowerCase();
+    Array.from(bucketList.children).forEach(li => {
+        li.style.display = li.textContent.toLowerCase().includes(q) ? "flex" : "none";
+    });
+}
+
+let recognition;
+let listening = false;
+
+function toggleVoice() {
+    if (!('webkitSpeechRecognition' in window)) {
+        alert("Your browser does not support voice input.");
+        return;
+    }
+    if (listening) {
+        recognition.stop();
+        listening = false;
+        document.getElementById("voiceBtn").textContent = "🎤 Start";
+        return;
+    }
+    recognition = new webkitSpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.lang = 'en-US';
+    let finalTranscript = '';
+    recognition.onresult = function(event) {
+        let interimTranscript = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+            if (event.results[i].isFinal) {
+                finalTranscript += event.results[i][0].transcript + ' ';
+            } else {
+                interimTranscript += event.results[i][0].transcript;
+            }
+        }
+        setTimeout(() => {
+            document.getElementById("customTask").value = (finalTranscript + interimTranscript).trim();
+        }, 200);
+    };
+    recognition.onerror = function(event) {
+        console.error("Voice error:", event.error);
+    }
+    recognition.onend = function() {
+        if (listening) recognition.start();
+    }
+    recognition.start();
+    listening = true;
+    document.getElementById("voiceBtn").textContent = "🛑 Stop";
+}
+
+function correctTaskName() {
+    let taskName = document.getElementById("customTask").value.trim();
+    if (taskName === "") return;
+    let corrected = taskName.replace(/\b\w/g, c => c.toUpperCase());
+    document.getElementById("customTask").value = corrected;
+}
+
+function saveTasks() {
+    let tasks = [];
+    Array.from(bucketList.children).forEach(li => tasks.push(li.dataset.text));
+    localStorage.setItem('tasks', JSON.stringify(tasks));
+}
+
+function loadTasks() {
+    let saved = JSON.parse(localStorage.getItem('tasks') || "[]");
+    bucketList.innerHTML = '';
+    saved.forEach(text => {
+        let parts = text.split('|').map(p => p.trim());
+        if (parts.length < 5) return; 
+
+        let category = parts[1];
+        let importance = parts[2];
+        let name = parts[3];
+        let durationMin = parts[4];
+
+        let li = document.createElement("li");
+        li.dataset.text = text;
+        li.innerHTML = `| ${category} | ${importance} | <b>${name}</b> | ${durationMin} | 
+      <span class="delete-btn" onclick="deleteTask(this)">Delete</span>`;
+        
+        li.onclick = function(e) {
+            if (e.target.classList.contains('delete-btn')) return;
+            navigator.clipboard.writeText(text);
+            showNotification("Copied to clipboard");
+        }
+        bucketList.appendChild(li);
+        setTimeout(() => {
+            li.classList.add("show")
+        }, 50);
+    });
+}
+</script>
+</body>
+</html>
